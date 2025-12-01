@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Clash Guess — Ollie / Neocoder17</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent:#1e90ff;
+    --muted:#98a0b3;
+    --green:#16a34a;
+    --red:#ef4444;
+  }
+  *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:linear-gradient(180deg,#071022 0%,#081428 100%);
+    color:#e6eef8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .game {
+    width:360px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.03));
+    border-radius:14px;
+    box-shadow: 0 8px 30px rgba(2,6,23,0.7);
+    padding:18px;
+  }
+  .title {
+    text-align:center;
+    margin-bottom:12px;
+  }
+  .title h1{margin:0;font-size:18px;letter-spacing:0.4px;}
+  .title p{margin:6px 0 0;color:var(--muted);font-size:13px;}
+  .card-area{
+    position:relative;
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.03);
+    background:linear-gradient(180deg,#071323,#0b2232);
+    padding:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:300px;
+  }
+  .character-name-oncard {
+    position:absolute;
+    top:8px;
+    left:12px;
+    right:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    pointer-events:none;
+  }
+  .character-name-oncard .name {
+    background:rgba(0,0,0,0.35);
+    padding:6px 10px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:13px;
+    backdrop-filter: blur(4px);
+  }
+  .character-name-oncard .rarity {
+    background:rgba(0,0,0,0.35);
+    padding:6px 10px;
+    border-radius:8px;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  .character-img {
+    max-width:100%;
+    max-height:100%;
+    border-radius:8px;
+    box-shadow: 0 10px 30px rgba(7,12,24,0.7);
+    border:1px solid rgba(255,255,255,0.04);
+  }
+
+  .controls{
+    margin-top:12px;
+    display:flex;
+    gap:8px;
+    flex-direction:column;
+  }
+  .input-wrap{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  input[type="text"]{
+    flex:1;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.02);
+    color:inherit;
+    font-size:14px;
+  }
+  .status-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:8px;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .credits{
+    margin-top:10px;
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  /* popup modal */
+  .modal-backdrop{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:40;
+    background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.6));
+  }
+  .modal{
+    background: linear-gradient(180deg,#04101a,#061526);
+    padding:18px;
+    border-radius:12px;
+    width:320px;
+    box-shadow:0 20px 60px rgba(2,6,23,0.8);
+    border:1px solid rgba(255,255,255,0.04);
+    text-align:center;
+  }
+  .modal h2{margin:0 0 8px;}
+  .modal p{margin:0 0 12px;color:var(--muted);}
+  .modal .btn {
+    display:inline-block;
+    padding:8px 14px;
+    border-radius:10px;
+    background:var(--accent);
+    color:white;
+    font-weight:600;
+    cursor:pointer;
+    text-decoration:none;
+  }
+  .small{
+    font-size:13px;
+    color:var(--muted);
+  }
+  .try-counter{font-weight:700;}
+  .next-btn{
+    margin-left:8px;
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.06);
+    padding:8px 12px;
+    border-radius:10px;
+    color:var(--muted);
+    cursor:pointer;
+  }
+
+  /* responsive */
+  @media (max-width:420px){
+    .game{width:100%;}
+  }
+</style>
+</head>
+<body>
+  <div class="game" role="application" aria-label="Clash Guess game">
+    <div class="title">
+      <h1>Clash Guess</h1>
+      <p>Guess the Clash Royale character. Start easy — progress to harder cards.</p>
+    </div>
+
+    <div class="card-area" id="cardArea" aria-live="polite">
+      <div class="character-name-oncard">
+        <div class="name" id="cardLabel">Card</div>
+        <div class="rarity" id="cardRarity">Easy</div>
+      </div>
+      <img id="characterImg" class="character-img" src="" alt="character image">
+    </div>
+
+    <div class="controls">
+      <div class="input-wrap">
+        <input id="guessInput" type="text" placeholder="Type the character name and press Enter" aria-label="Type your guess here">
+        <button id="skipBtn" class="next-btn" title="Skip this card">Skip</button>
+      </div>
+
+      <div class="status-row">
+        <div><span class="small">Tries left: </span><span id="triesLeft" class="try-counter">5</span></div>
+        <div><span class="small">Score: </span><span id="score">0</span></div>
+      </div>
+
+      <div class="credits">Credits: <strong>ollie / neocoder17</strong></div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" id="modal">
+      <h2 id="modalTitle">Result</h2>
+      <p id="modalMsg">You were correct!</p>
+      <div>
+        <button id="modalOk" class="btn">OK</button>
+        <button id="modalNext" class="next-btn" style="display:none;">Next</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Game data structure:
+  - name: the correct answer (primary name)
+  - alt: alternate acceptable names (array)
+  - difficulty: "Easy"|"Medium"|"Hard"
+  - image: data-url svg (generated below) - replace with real image URLs if you have them
+  - label: the title line to show on top-left of the image (can be different or same as name)
+*/
+
+(function(){
+  // A small sample pool of cards. Add more cards as you like.
+  // You can replace the image fields with real image URLs (e.g. from fandom) if you want:
+  // { image: 'https://path-to-real-image.png' }
+  const cardPool = [
+    // EASY
+    { name: 'Knight', alt: ['knight'], difficulty: 'Easy', label: 'Knight — Melee unit' },
+    { name: 'Archers', alt: ['archers','archer'], difficulty: 'Easy', label: 'Archers — Ranged duo' },
+    { name: 'Bomber', alt: ['bomber'], difficulty: 'Easy', label: 'Bomber — Throws bombs' },
+    { name: 'Giant', alt: ['giant'], difficulty: 'Easy', label: 'Giant — Tank' },
+
+    // MEDIUM
+    { name: 'Musketeer', alt: ['musketeer'], difficulty: 'Medium', label: 'Musketeer — Long-range shooter' },
+    { name: 'Mini P.E.K.K.A', alt: ['mini pekka','mini p.e.k.k.a','mini peka','mini pekka'], difficulty: 'Medium', label: 'Mini P.E.K.K.A — Single-target' },
+    { name: 'Wizard', alt: ['wizard'], difficulty: 'Medium', label: 'Wizard — Splash damage' },
+    { name: 'Hog Rider', alt: ['hog rider','hogrider','hog'], difficulty: 'Medium', label: 'Hog Rider — Fast lane attacker' },
+
+    // HARD
+    { name: 'Electro Wizard', alt: ['electro wizard','electrowizard','ewiz','e-wiz'], difficulty: 'Hard', label: 'Electro Wizard — Zap on spawn' },
+    { name: 'Sparky', alt: ['sparky'], difficulty: 'Hard', label: 'Sparky — Heavy hitting' },
+    { name: 'Miner', alt: ['miner'], difficulty: 'Hard', label: 'Miner — Burrows anywhere' },
+    { name: 'Inferno Dragon', alt: ['inferno dragon','inferno','inferno-dragon'], difficulty: 'Hard', label: 'Inferno Dragon — Melting beam' }
+  ];
+
+  // Generate SVG placeholder images (data URLs). Keeps everything local and reliable.
+  function makePlaceholderSVG(name, difficulty){
+    const width = 560, height = 560;
+    const bgColor = difficulty === 'Easy' ? '#123a2b' : difficulty === 'Medium' ? '#2b2f64' : '#4a1f2b';
+    const accent = difficulty === 'Easy' ? '#74c69d' : difficulty === 'Medium' ? '#7da6ff' : '#ff7fbf';
+    const svg = `
+      <svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'>
+        <defs>
+          <linearGradient id='g' x1='0' x2='1'>
+            <stop offset='0' stop-color='${bgColor}' stop-opacity='1'/>
+            <stop offset='1' stop-color='#081226' stop-opacity='1'/>
+          </linearGradient>
+        </defs>
+        <rect width='100%' height='100%' fill='url(#g)'/>
+        <circle cx='90' cy='90' r='70' fill='rgba(255,255,255,0.03)'/>
+        <g transform='translate(40,220)'>
+          <rect x='0' y='0' width='480' height='320' rx='18' fill='rgba(255,255,255,0.02)'/>
+          <text x='50%' y='42%' dominant-baseline='middle' text-anchor='middle' font-size='40' fill='white' font-weight='700' font-family='sans-serif'>${escapeXml(name)}</text>
+          <text x='50%' y='70%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='${accent}' font-weight='600' font-family='sans-serif'>${escapeXml(difficulty)}</text>
+        </g>
+      </svg>
+    `.trim();
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function escapeXml(s){ return (''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Add image property to each card
+  cardPool.forEach(c=>{
+    // If you have real image URLs, set c.image = 'https://...';
+    c.image = makePlaceholderSVG(c.name, c.difficulty);
+  });
+
+  // Sort pool: start with Easies then Medium then Hard
+  const order = { Easy: 0, Medium: 1, Hard: 2 };
+  cardPool.sort((a,b)=> order[a.difficulty]-order[b.difficulty] || a.name.localeCompare(b.name));
+
+  // Game state
+  let index = 0;
+  let tries = 5;
+  let score = 0;
+
+  // DOM refs
+  const imgEl = document.getElementById('characterImg');
+  const cardLabel = document.getElementById('cardLabel');
+  const cardRarity = document.getElementById('cardRarity');
+  const triesLeftEl = document.getElementById('triesLeft');
+  const scoreEl = document.getElementById('score');
+  const guessInput = document.getElementById('guessInput');
+  const skipBtn = document.getElementById('skipBtn');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modal = document.getElementById('modal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalMsg = document.getElementById('modalMsg');
+  const modalOk = document.getElementById('modalOk');
+  const modalNext = document.getElementById('modalNext');
+
+  function loadCard(i){
+    if(i < 0) i = 0;
+    if(i >= cardPool.length) {
+      // shuffle and restart or end - for now restart at beginning but keep score
+      index = 0;
+      // optional: shuffle to keep it varied
+      shuffleArray(cardPool);
+    } else {
+      index = i;
+    }
+    const c = cardPool[index];
+    imgEl.src = c.image;
+    imgEl.alt = c.name + ' image';
+    cardLabel.textContent = c.label || c.name;
+    cardRarity.textContent = c.difficulty;
+    tries = 5;
+    updateUI();
+    guessInput.value = '';
+    guessInput.focus();
+  }
+
+  function updateUI(){
+    triesLeftEl.textContent = tries;
+    scoreEl.textContent = score;
+  }
+
+  function normalize(s){
+    return (''+s).trim().toLowerCase().replace(/\s+/g,' ');
+  }
+
+  // check guess
+  function checkGuess(guess){
+    const c = cardPool[index];
+    const normGuess = normalize(guess);
+    const answers = [c.name, ...(c.alt||[])].map(normalize);
+    if(answers.includes(normGuess)){
+      // correct
+      score += Math.max(1, tries); // award based on remaining tries
+      updateUI();
+      showModal(true, `Correct — it was <strong>${c.name}</strong>!`, () => {
+        goToNextCard();
+      });
+      return true;
+    } else {
+      tries -= 1;
+      updateUI();
+      if(tries <= 0){
+        // out of tries -> reveal then next
+        showModal(false, `Out of tries. The correct answer was <strong>${c.name}</strong>.`, () => {
+          goToNextCard();
+        });
+      } else {
+        // show incorrect popup with remaining tries
+        showModal(false, `Nope — that's incorrect. Tries left: ${tries}.`, () => {
+          modalBackdropClose();
+          guessInput.focus();
+        }, { singleOk:true });
+      }
+      return false;
+    }
+  }
+
+  function goToNextCard(){
+    index++;
+    if(index >= cardPool.length){
+      // finished full loop: reshuffle and continue
+      shuffleArray(cardPool);
+      index = 0;
+    }
+    loadCard(index);
+    modalBackdropClose();
+  }
+
+  function showModal(success, messageHtml, onOk, options){
+    modalTitle.textContent = success ? 'Correct!' : 'Result';
+    modalMsg.innerHTML = messageHtml;
+    modalBackdrop.style.display = 'flex';
+    modalBackdrop.setAttribute('aria-hidden','false');
+    // show buttons appropriately
+    modalOk.style.display = 'inline-block';
+    modalNext.style.display = 'none';
+    if(options && options.singleOk){
+      // single OK that closes modal
+      modalOk.onclick = () => {
+        modalBackdropClose();
+        if(onOk) onOk();
+      };
+    } else {
+      modalOk.onclick = () => {
+        modalBackdropClose();
+        if(onOk) onOk();
+      };
+    }
+    // also allow pressing Next if provided
+    modalNext.onclick = () => {
+      modalBackdropClose();
+      if(onOk) onOk();
+    };
+  }
+
+  function modalBackdropClose(){
+    modalBackdrop.style.display = 'none';
+    modalBackdrop.setAttribute('aria-hidden','true');
+  }
+
+  // helpers
+  function shuffleArray(a){
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+  }
+
+  // event handlers
+  guessInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter'){
+      const text = guessInput.value;
+      if(!text.trim()) return;
+      checkGuess(text);
+    }
+  });
+
+  skipBtn.addEventListener('click', () => {
+    showModal(false, `Skipped. The correct answer was <strong>${cardPool[index].name}</strong>.`, () => {
+      goToNextCard();
+    });
+  });
+
+  // close modal by clicking backdrop
+  modalBackdrop.addEventListener('click', (e)=>{
+    if(e.target === modalBackdrop){
+      modalBackdropClose();
+    }
+  });
+
+  // start the first card
+  loadCard(0);
+
+  // Expose for debugging (optional)
+  window.__clashGuess = {
+    pool: cardPool,
+    loadCard,
+    next: goToNextCard,
+    checkGuess
+  };
+
+})();
+</script>
+</body>
+</html>
